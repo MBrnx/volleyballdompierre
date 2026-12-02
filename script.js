@@ -36,7 +36,7 @@ function createConsentBanner() {
         <div id="cookie-banner-inner">
             <p>
                 🍪 Ce site utilise Google Analytics pour mesurer l'audience.
-                Aucune donnée personnelle identifiable n'est collectée.
+                Les données collectées sont pseudonymisées et ne sont utilisées qu'à des fins statistiques.
                 <a href="mentions-legales.html">En savoir plus</a>
             </p>
             <div id="cookie-banner-btns">
