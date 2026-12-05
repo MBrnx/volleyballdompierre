@@ -504,14 +504,14 @@ document.addEventListener("DOMContentLoaded", () => {
         else if (sectionId === "classement") {
             if (btnFiltres) btnFiltres.style.display = "none";
 
-            loadClassement("Classement_Avesnois");
+            loadClassement("Classement_Excellence");
 
             document.querySelectorAll("#classement-tabs button").forEach(b => {
                 b.classList.remove("btn-success");
                 b.classList.add("btn-outline-success");
             });
 
-            const defaultBtn = document.querySelector('#classement-tabs button[data-classement="Classement_Avesnois"]');
+            const defaultBtn = document.querySelector('#classement-tabs button[data-classement="Classement_Excellence"]');
             if (defaultBtn) {
                 defaultBtn.classList.remove("btn-outline-success");
                 defaultBtn.classList.add("btn-success");
@@ -863,7 +863,7 @@ document.addEventListener("DOMContentLoaded", () => {
     loadMatchsAvenir();
     loadResultats();
     loadEvenements();
-    loadClassement("Classement_Avesnois");
+    loadClassement("Classement_Excellence");
 
 });
 
