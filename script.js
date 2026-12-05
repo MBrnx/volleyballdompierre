@@ -504,18 +504,10 @@ document.addEventListener("DOMContentLoaded", () => {
         else if (sectionId === "classement") {
             if (btnFiltres) btnFiltres.style.display = "none";
 
-            loadClassement("Classement_Excellence");
-
-            document.querySelectorAll("#classement-tabs button").forEach(b => {
-                b.classList.remove("btn-success");
-                b.classList.add("btn-outline-success");
-            });
+            loadClassement("Classement_Excellence", false);
 
             const defaultBtn = document.querySelector('#classement-tabs button[data-classement="Classement_Excellence"]');
-            if (defaultBtn) {
-                defaultBtn.classList.remove("btn-outline-success");
-                defaultBtn.classList.add("btn-success");
-            }
+            setActiveClassementTab(defaultBtn);
         }
         else {
             if (btnFiltres) btnFiltres.style.display = "inline-block";
@@ -736,7 +728,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // --- Classement ---
-    async function loadClassement(sheetName) {
+    async function loadClassement(sheetName, isJeunes = false) {
         const container = document.querySelector("#classement .list-group");
         if (!container) return;
 
@@ -755,13 +747,16 @@ document.addEventListener("DOMContentLoaded", () => {
         data.sort((a, b) => Number(a.Rang) - Number(b.Rang));
 
         data.forEach(row => {
+            const detailsHtml = isJeunes
+                ? ""
+                : `<br><small class="text-muted">
+                    ${row.MJ || 0} MJ — ${row.MG || 0} MG — ${row.MP || 0} MP — ${row.MB || 0} MB
+                </small>`;
+
             container.innerHTML += `
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     <div>
-                        <strong>${row.Rang}. ${row.Equipe}</strong><br>
-                        <small class="text-muted">
-                            ${row.MJ || 0} MJ — ${row.MG || 0} MG — ${row.MP || 0} MP — ${row.MB || 0} MB
-                        </small>
+                        <strong>${row.Rang}. ${row.Equipe}</strong>${detailsHtml}
                     </div>
                     <span class="badge bg-primary rounded-pill">${row.Pts || 0} pts</span>
                 </li>
@@ -769,19 +764,13 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    document.querySelectorAll("#classement-tabs button").forEach(btn => {
+    document.querySelectorAll("[data-classement]").forEach(btn => {
         btn.addEventListener("click", () => {
-            const sheet = btn.getAttribute("data-classement");
+            const sheetName = btn.dataset.classement;
+            const isJeunes = Boolean(btn.closest("#classement-tabs-jeunes"));
 
-            document.querySelectorAll("#classement-tabs button").forEach(b => {
-                b.classList.remove("btn-success");
-                b.classList.add("btn-outline-success");
-            });
-
-            btn.classList.remove("btn-outline-success");
-            btn.classList.add("btn-success");
-
-            loadClassement(sheet);
+            setActiveClassementTab(btn);
+            loadClassement(sheetName, isJeunes);
         });
     });
 
@@ -864,8 +853,29 @@ document.addEventListener("DOMContentLoaded", () => {
     loadResultats();
     loadEvenements();
     loadClassement("Classement_Excellence");
-
+    const initialClassementBtn = document.querySelector('#classement-tabs button[data-classement="Classement_Excellence"]');
+        setActiveClassementTab(initialClassementBtn);
+        loadClassement("Classement_Excellence", false);
 });
+
+const classementTabButtons = document.querySelectorAll(
+    "#classement-tabs [data-classement], #classement-tabs-jeunes [data-classement]"
+);
+
+function setActiveClassementTab(targetBtn) {
+    const allClassementBtns = document.querySelectorAll("[data-classement]");
+
+    allClassementBtns.forEach(b => {
+        b.classList.remove("active", "btn-success");
+        b.classList.add("btn-outline-success");
+        b.blur(); // évite qu'un style :focus garde le bouton vert après le clic
+    });
+
+    if (targetBtn) {
+        targetBtn.classList.remove("btn-outline-success");
+        targetBtn.classList.add("active", "btn-success");
+    }
+}
 
 // --- Utilitaires globaux ---
 function changeMainLive(channelId) {
