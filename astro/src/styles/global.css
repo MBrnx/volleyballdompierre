@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Mode sombre piloté par la classe .dark sur <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-club: #198754;
   --color-club-dark: #0b3d2a;
@@ -10,3 +13,17 @@
 
 html { scroll-behavior: smooth; }
 body { @apply bg-slate-50 text-slate-800 antialiased; }
+
+/* ---- Mode sombre : on inverse l'échelle de gris, tout le site suit sans toucher aux pages ---- */
+html.dark {
+  color-scheme: dark;
+  --color-slate-50: #07120d;  --color-slate-100: #13261d; --color-slate-200: #1f3a2d;
+  --color-slate-300: #2d4b3c; --color-slate-400: #7f9a8b; --color-slate-500: #9fb5a8;
+  --color-slate-600: #b9cbc0; --color-slate-700: #d2e0d8; --color-slate-800: #e6efe9;
+  --color-club-light: #12331f;
+}
+.dark .bg-white { background-color: #0f2219; }
+.dark .text-club { color: #4ade80; }
+.dark .bg-amber-100 { background-color: #3b2a07; }
+.dark .text-amber-700 { color: #fbbf24; }
+.dark .bg-gold { color: #0b3d2a; }

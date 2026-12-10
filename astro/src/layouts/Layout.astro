@@ -26,6 +26,19 @@ const ld = {
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0b3d2a" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Volley Dompierre" />
+    <script is:inline>
+      // Thème appliqué avant l'affichage (évite le flash blanc) : choix mémorisé, sinon réglage du téléphone/PC
+      (function () {
+        var t = null; try { t = localStorage.getItem("theme"); } catch (e) {}
+        var dark = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+      })();
+    </script>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -54,6 +67,7 @@ const ld = {
     </div>
 
     <script is:inline>
+      if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));
       const GA = "G-7SFZM9TDFM";
       function loadGA() {
         if (window.__ga) return; window.__ga = true;

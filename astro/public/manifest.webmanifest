@@ -1,0 +1,20 @@
+{
+  "name": "FRL Volley-Ball Dompierre sur Helpe",
+  "short_name": "Volley Dompierre",
+  "description": "Matchs, résultats, live et actualités du club de volley de Dompierre-sur-Helpe.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b3d2a",
+  "theme_color": "#0b3d2a",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Live", "url": "/live.html" },
+    { "name": "Calendriers", "url": "/evenements.html" }
+  ]
+}

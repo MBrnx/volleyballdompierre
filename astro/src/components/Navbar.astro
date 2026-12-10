@@ -19,9 +19,15 @@ const active = (h: string) => h === "/" ? path === "/" || path === "/index.html"
         </a>
       ))}
     </nav>
-    <button id="menu-btn" class="rounded-lg p-2 hover:bg-white/10 md:hidden" aria-label="Ouvrir le menu" aria-expanded="false">
-      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-    </button>
+    <div class="flex items-center gap-1">
+      <button data-install hidden class="rounded-full bg-gold px-3 py-1.5 text-xs font-bold text-club-dark hover:scale-105">⬇ Installer</button>
+      <button id="theme" aria-label="Changer de thème" class="rounded-full p-2 hover:bg-white/10">
+        <span class="dark:hidden">🌙</span><span class="hidden dark:inline">☀️</span>
+      </button>
+      <button id="menu-btn" class="rounded-lg p-2 hover:bg-white/10 md:hidden" aria-label="Ouvrir le menu" aria-expanded="false">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+    </div>
   </div>
   <nav id="menu" class="hidden border-t border-white/10 px-4 pb-4 md:hidden">
     {links.map(([label, href]) => (
@@ -35,4 +41,23 @@ const active = (h: string) => h === "/" ? path === "/" || path === "/index.html"
     const open = menu.classList.toggle("hidden") === false;
     btn.setAttribute("aria-expanded", String(open));
   });
+
+  document.getElementById("theme")!.addEventListener("click", () => {
+    const dark = document.documentElement.classList.toggle("dark");
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch {}
+  });
+
+  // Installation (Android/PC : invite native ; iPhone : mode d'emploi)
+  let deferred: any = null;
+  const btns = [...document.querySelectorAll<HTMLElement>("[data-install]")];
+  const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const show = () => btns.forEach(b => (b.hidden = false));
+  if (!standalone && ios) show();
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; if (!standalone) show(); });
+  addEventListener("appinstalled", () => btns.forEach(b => (b.hidden = true)));
+  btns.forEach(b => b.addEventListener("click", async () => {
+    if (deferred) { deferred.prompt(); deferred = null; }
+    else alert("Sur iPhone : touchez le bouton Partager, puis « Sur l'écran d'accueil ».");
+  }));
 </script>
