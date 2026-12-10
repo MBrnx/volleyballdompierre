@@ -1,132 +1,80 @@
-const SHEET_ID_EQUIPE = typeof SHEET_ID !== "undefined" ? SHEET_ID : "1wtpLYneJyQFe4-o90XLFzhWs2oXaWi6vhUMq55__d6o";
-
-async function loadSheet(sheetName) {
-    const url = `https://opensheet.elk.sh/${SHEET_ID_EQUIPE}/${sheetName}`;
-    try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
-    } catch (e) {
-        console.error(`Erreur lors du chargement de ${sheetName}:`, e);
-        return [];
-    }
-}
-
-async function loadSheet(sheetName) {
-    const url = `https://opensheet.elk.sh/${SHEET_ID}/${sheetName}`;
-    try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
-    } catch (e) {
-        console.error(`Erreur lors du chargement de ${sheetName}:`, e);
-        return [];
-    }
-}
+// =====================================================================
+// script-equipe.js — pages d'équipe (equipes/*.html)
+// Nécessite script.js chargé avant (SHEET_ID, escapeHtml, loadData, VBD.openLightbox)
+// =====================================================================
 
 document.addEventListener("DOMContentLoaded", async () => {
 
     const teamElement = document.getElementById("team-name");
-    if (!teamElement || !teamElement.dataset.team) {
-        // Si nous ne sommes pas sur une page d'équipe valide, on interrompt
-        return;
-    }
+    if (!teamElement || !teamElement.dataset.team) return; // pas une page d'équipe
 
-    const team = teamElement.dataset.team;
+    const team = teamElement.dataset.team.trim();
 
-    // --- Lightbox pour l'image de l'équipe ---
+    // --- Photo d'équipe : lightbox partagée avec script.js ---
     const teamPhoto = document.getElementById("team-photo");
-    if (teamPhoto) {
-        const lightbox = document.createElement("div");
-        lightbox.id = "lightbox";
-        lightbox.style.cssText = `
-            display:none; position:fixed; top:0; left:0; width:100%; height:100%;
-            background:rgba(0,0,0,0.85); justify-content:center; align-items:center;
-            z-index:9999; cursor:pointer;
-        `;
-
-        const lbImg = document.createElement("img");
-        lbImg.style.cssText = "max-width:90%; max-height:90%; border-radius:10px;";
-        lightbox.appendChild(lbImg);
-        document.body.appendChild(lightbox);
-
-        lightbox.addEventListener("click", () => {
-            lightbox.style.display = "none";
-        });
-
-        teamPhoto.addEventListener("click", () => {
-            lbImg.src = teamPhoto.src;
-            lightbox.style.display = "flex";
-        });
+    if (teamPhoto && window.VBD && typeof window.VBD.openLightbox === "function") {
+        teamPhoto.style.cursor = "pointer";
+        teamPhoto.addEventListener("click", () => window.VBD.openLightbox(teamPhoto.src));
     }
 
-    // --- Charger les joueurs ---
-    const players = await loadSheet("joueurs");
-    const teamPlayers = players.filter(p => p.equipe === team);
+    // --- Joueurs ---
+    const players = await loadData("joueurs");
+    const teamPlayers = players.filter(p => String(p.equipe || "").trim() === team);
 
     const list = document.getElementById("players-list");
     if (list) {
-        list.innerHTML = "";
         if (teamPlayers.length === 0) {
             list.innerHTML = "<li>Aucun joueur répertorié</li>";
         } else {
-            teamPlayers.forEach(p => {
-                list.innerHTML += `
-                    <li>
-                        <strong>${p.numero || "-"}</strong> — ${p.nom} (${p.poste || "N/C"})
-                    </li>
-                `;
-            });
+            list.innerHTML = teamPlayers.map(p => `
+                <li>
+                    <strong>${escapeHtml(p.numero || "-")}</strong> — ${escapeHtml(p.nom)} (${escapeHtml(p.poste || "N/C")})
+                </li>`).join("");
         }
     }
 
-    // --- Charger les résultats ---
-    const results = await loadSheet("resultats");
+    // --- Résultats : victoires / défaites ---
+    const results = await loadData("resultats");
 
     let wins = 0;
     let losses = 0;
 
     results.forEach(r => {
-        if (r.score && (r.equipe === team || r.adversaire === team)) {
+        const left = String(r.equipe || "").trim();
+        const right = String(r.adversaire || "").trim();
+        if (!r.score || (left !== team && right !== team)) return;
 
-            // Normalisation du score (accepte 3-0, 3/0, 3−0, 3 – 0, etc.)
-            let scoreStr = r.score
-                .replace(/[−–—]/g, "-")
-                .replace("/", "-")
-                .replace(":", "-")
-                .replace(/\s+/g, "");
+        // Normalisation du score (3-0, 3/0, 3−0, 3 – 0, 3:0…)
+        const scoreStr = String(r.score)
+            .replace(/[−–—]/g, "-")
+            .replace("/", "-")
+            .replace(":", "-")
+            .replace(/\s+/g, "");
 
-            const score = scoreStr.split("-").map(n => parseInt(n.trim(), 10));
-            if (score.length === 2 && !isNaN(score[0]) && !isNaN(score[1])) {
-                const s1 = score[0];
-                const s2 = score[1];
+        const score = scoreStr.split("-").map(n => parseInt(n, 10));
+        if (score.length !== 2 || isNaN(score[0]) || isNaN(score[1])) return;
 
-                const teamIsLeft = (r.equipe === team);
-                const us = teamIsLeft ? s1 : s2;
-                const them = teamIsLeft ? s2 : s1;
+        const teamIsLeft = left === team;
+        const us = teamIsLeft ? score[0] : score[1];
+        const them = teamIsLeft ? score[1] : score[0];
 
-                if (us > them) wins++;
-                else losses++;
-            }
-        }
+        if (us > them) wins++;
+        else if (us < them) losses++;
     });
 
     const matches = wins + losses;
     const winrate = matches > 0 ? Math.round((wins / matches) * 100) : 0;
 
-    const matchesEl = document.getElementById("matches");
-    const winrateEl = document.getElementById("winrate");
-    const winsEl = document.getElementById("wins");
-    const lossesEl = document.getElementById("losses");
-    const coachEl = document.getElementById("coach");
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
 
-    if (matchesEl) matchesEl.textContent = matches;
-    if (winrateEl) winrateEl.textContent = winrate + "%";
-    if (winsEl) winsEl.textContent = wins;
-    if (lossesEl) lossesEl.textContent = losses;
+    setText("matches", matches);
+    setText("wins", wins);
+    setText("losses", losses);
+    setText("winrate", winrate + "%");
 
-    if (coachEl) {
-        const coach = (teamPlayers.length > 0 && teamPlayers[0].coach) ? teamPlayers[0].coach : "Non renseigné";
-        coachEl.textContent = coach;
-    }
+    const coach = (teamPlayers.length > 0 && teamPlayers[0].coach) ? teamPlayers[0].coach : "Non renseigné";
+    setText("coach", coach);
 });

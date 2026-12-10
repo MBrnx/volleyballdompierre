@@ -14,7 +14,7 @@
     <link rel="canonical" href="https://volleyballdompierre.fr/contact.html">
 
     <!-- SEO -->
-    <meta name="keywords" content="volley dompierre, volleyball dompierre, , volley avesnois, club volley dompierre sur helpe, vbc dompierre, volley nord, volley helpe, FRL Volley-Ball Dompierre sur Helpe">
+    <meta name="keywords" content="volley dompierre, volleyball dompierre, volley avesnois, club volley dompierre sur helpe, vbc dompierre, volley nord, volley helpe, FRL Volley-Ball Dompierre sur Helpe">
 
     <!-- OpenGraph -->
     <meta property="og:title" content="Contact – FRL Volley-Ball Dompierre sur Helpe">
@@ -76,7 +76,7 @@
       "name": "VolleyBall Club de Dompierre-sur-Helpe",
       "alternateName": ["VBC Dompierre", "Volley Dompierre", "VB Dompierre", "Volley Ball Dompierre"],
       "url": "https://volleyballdompierre.fr",
-      "email": "volleyballdompierre@gmail.com",
+      "email": "contact@volleyballdompierre.fr",
       "logo": "https://volleyballdompierre.fr/images/LogoDompierre.png",
       "image": "https://volleyballdompierre.fr/images/LogoDompierre.png",
       "description": "Club officiel de Volleyball de Dompierre-sur-Helpe. Suivez les matchs en direct, résultats, équipes séniors et jeunes dans l'Avesnois (Nord 59).",
@@ -90,8 +90,8 @@
       },
       "geo": {
         "@type": "GeoCoordinates",
-        "latitude": 50.1444,
-        "longitude": 3.8652
+        "latitude": 50.14250,
+        "longitude": 3.86059
       },
       "areaServed": [
         "Dompierre-sur-Helpe",
@@ -103,7 +103,9 @@
       "sport": "Volleyball",
       "sameAs": [
         "https://www.facebook.com/p/Volley-ball-dompierre-sur-helpe-100063520188612/",
-        "https://www.youtube.com/@VolleyBallDompierresurHelpe"
+        "https://www.youtube.com/@VolleyBallDompierresurHelpe",
+        "https://www.instagram.com/frlvolleyball/",
+        "https://linktr.ee/frlvolleyballdompierresurhelpe"
       ]
     }
     </script>
@@ -113,7 +115,9 @@
 <body>
 
   <!-- Navbar -->
-  <div id="navbar-placeholder"></div>
+   <header>
+      <div id="navbar-placeholder"></div>
+   </header>
 
   <!-- Main content -->
   <main class="container my-5" aria-labelledby="main-title">
@@ -141,13 +145,13 @@
 
           <div class="card card-horaire p-2">
             <strong>Jeudi</strong><br>
-            Minimes & Cadettes Fille : 18h30 – 20h<br>
+            Minimes & Cadettes Filles : 18h30 – 20h<br>
             Séniors hommes A et B : 20h – 22h
           </div>
 
           <div class="card card-horaire p-2">
             <strong>Vendredi</strong><br>
-            Séniors Féminines B: 19h30 – 21h
+            Séniors Féminines B : 19h30 – 21h
           </div>
 
           <div class="card card-horaire p-2">
@@ -182,7 +186,7 @@
 
         <!-- Tableau des catégories -->
         <section class="mt-4" aria-labelledby="categories-title">
-          <h4 id="categories-title" class="section-title mb-4">Catégories par année de naissance</h4>
+          <h4 id="categories-title" class="section-title mb-4">Catégories par année de naissance <span id="saison-label"></span></h4>
 
           <div class="table-responsive">
             <table class="table table-striped table-bordered align-middle text-center" id="categories-table">
@@ -206,6 +210,7 @@
               <li>Adultes 50 € · Jeunes 40 € · Licence incluse · 3 séances d'essai gratuites · Pass'Sport accepté</li>
             </ul>
           </div>
+        </section>
       </section>
     </div>
 
@@ -257,7 +262,7 @@
       <div id="footer-placeholder"></div>
   </footer>
 
-  <button id="back-to-top" title="Retour en haut">
+  <button id="back-to-top" title="Retour en haut" aria-label="Retour en haut de la page">
       <svg class="progress-ring" width="60" height="60">
           <circle class="progress-ring__background" cx="30" cy="30" r="26" />
           <circle class="progress-ring__circle" cx="30" cy="30" r="26" />
@@ -272,10 +277,12 @@
     const now = new Date()
 
     // Saison sportive : après le 1er août → année suivante
-    const saison = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+    const saison = now.getMonth() >= 7 ? now.getFullYear() + 1 : now.getFullYear();
 
     // Pivot dynamique : Juniors 2e année = saison - 18
     const pivot = saison - 18;
+
+    document.getElementById('saison-label').textContent = `(saison ${saison - 1}-${saison})`;
 
     const categories = [
       { nom: "Baby Volley",       bornes: [pivot + 9, null], ages: "9 ans et moins" },

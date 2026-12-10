@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Live Score - Volleyball Dompierre</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin Live Score – FRL Volley-Ball Dompierre-sur-Helpe</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #fff; padding: 20px; margin: 0; }
     h1 { text-align: center; font-size: 1.4rem; margin-bottom: 20px; }
@@ -30,8 +31,8 @@
   <h1>Marqueur Live Score – VBD</h1>
 
   <div class="control-card">
-    <label for="admin-pin">Code PIN Accès</label>
-    <input type="password" id="admin-pin" placeholder="Code PIN (ex: 1234)">
+    <label for="admin-pin">Code PIN d'accès</label>
+    <input type="password" id="admin-pin" placeholder="Code PIN" autocomplete="off">
 
     <label for="match-select">Équipe concernée</label>
     <select id="match-select">
@@ -44,13 +45,13 @@
       <option value="femmes-b">Sénior Féminines B</option>
     </select>
 
-    <label for="away-input">Nom Adversaire</label>
+    <label for="away-input">Nom de l'adversaire</label>
     <input type="text" id="away-input" placeholder="Nom du club adverse">
 
-    <label for="sets-summary-input">Score des Sets (ex: 2 - 1)</label>
+    <label for="sets-summary-input">Score des sets (ex : 2 - 1)</label>
     <input type="text" id="sets-summary-input" value="0 - 0" placeholder="0 - 0">
 
-    <label for="current-set-input">Set en cours (Calculé automatiquement)</label>
+    <label for="current-set-input">Set en cours (calculé automatiquement)</label>
     <input type="number" id="current-set-input" value="1" readonly>
   </div>
 
@@ -63,218 +64,172 @@
     </div>
 
     <div class="team-box">
-      <h3 id="disp-away-title">Adversaire</h3>
+      <h3 id="disp-away-title">ADVERSAIRE</h3>
       <div id="disp-away" class="score-val">0</div>
       <button type="button" class="btn btn-plus" onclick="changeScore('away', 1)">+1</button>
       <button type="button" class="btn btn-minus" onclick="changeScore('away', -1)">-1</button>
     </div>
   </div>
 
-  <button type="button" class="btn btn-submit" onclick="sendScore()">
-    💾 Enregistrer les modifications
-  </button>
-
-  <button type="button" class="btn btn-reset" onclick="resetMatchData()">
-    🔄 Remettre le match à 0
-  </button>
+  <button type="button" class="btn btn-submit" onclick="sendScore()">💾 Enregistrer les modifications</button>
+  <button type="button" class="btn btn-reset" onclick="resetMatchData()">🔄 Remettre le match à 0</button>
 
   <div id="status-msg" class="status-msg"></div>
 
 <script>
   const WORKER_URL = "https://ytb-vbd.wild-rice-d0a1.workers.dev";
+  const DEFAULT_AWAY = "ADVERSAIRE";
+
   let state = { homeScore: 0, awayScore: 0 };
+  let sendTimer = null;
+
+  const $ = id => document.getElementById(id);
 
   function calculateCurrentSet(setsSummary) {
-    if (!setsSummary || typeof setsSummary !== 'string') return 1;
-    const parts = setsSummary.split('-').map(s => parseInt(s.trim(), 10));
+    if (!setsSummary || typeof setsSummary !== "string") return 1;
+    const parts = setsSummary.split("-").map(s => parseInt(s.trim(), 10));
     if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-      const totalSetsPlayed = parts[0] + parts[1];
-      return Math.min(5, Math.max(1, totalSetsPlayed + 1));
+      return Math.min(5, Math.max(1, parts[0] + parts[1] + 1));
     }
     return 1;
   }
 
   function updateSetDisplay() {
-    const setsSummaryInput = document.getElementById('sets-summary-input');
-    const currentSetInput = document.getElementById('current-set-input');
-    if (setsSummaryInput && currentSetInput) {
-      currentSetInput.value = calculateCurrentSet(setsSummaryInput.value);
-    }
+    $("current-set-input").value = calculateCurrentSet($("sets-summary-input").value);
   }
 
+  function renderScores() {
+    $("disp-home").textContent = state.homeScore;
+    $("disp-away").textContent = state.awayScore;
+  }
+
+  function showStatus(message, type = "success") {
+    const el = $("status-msg");
+    el.textContent = message;
+    el.className = "status-msg status-" + type;
+    el.style.display = "block";
+    clearTimeout(showStatus._t);
+    showStatus._t = setTimeout(() => { el.style.display = "none"; }, 3500);
+  }
+
+  // Remet l'interface à zéro (sans envoyer quoi que ce soit au serveur)
   function resetToEmptyState() {
     state.homeScore = 0;
     state.awayScore = 0;
-
-    const dispHome = document.getElementById('disp-home');
-    const dispAway = document.getElementById('disp-away');
-    const awayInput = document.getElementById('away-input');
-    const dispAwayTitle = document.getElementById('disp-away-title');
-    const currentSetInput = document.getElementById('current-set-input');
-    const setsSummaryInput = document.getElementById('sets-summary-input');
-
-    if (dispHome) dispHome.textContent = "0";
-    if (dispAway) dispAway.textContent = "0";
-    if (awayInput) awayInput.value = "ADVERSAIRE";
-    if (dispAwayTitle) dispAwayTitle.textContent = "ADVERSAIRE";
-    if (setsSummaryInput) setsSummaryInput.value = "0 - 0";
-    if (currentSetInput) currentSetInput.value = "1";
+    renderScores();
+    $("away-input").value = DEFAULT_AWAY;
+    $("disp-away-title").textContent = DEFAULT_AWAY;
+    $("sets-summary-input").value = "0 - 0";
+    $("current-set-input").value = "1";
   }
 
   async function loadTeamData() {
-    const matchEl = document.getElementById('match-select');
-    if (!matchEl || !matchEl.value) {
-      resetToEmptyState();
-      return;
-    }
+    // Toujours repartir de zéro : évite d'écraser une équipe avec les scores d'une autre
+    resetToEmptyState();
 
-    const matchKey = matchEl.value;
+    const matchKey = $("match-select").value;
+    if (!matchKey) return;
 
     try {
-      const res = await fetch(`${WORKER_URL}/score?match=${matchKey}`);
+      const res = await fetch(`${WORKER_URL}/score?match=${encodeURIComponent(matchKey)}`);
       if (!res.ok) return;
 
       const data = await res.json();
+      if (!data || typeof data !== "object" || Object.keys(data).length === 0) return;
 
-      if (data && typeof data === 'object' && Object.keys(data).length > 0) {
-        state.homeScore = Number.isInteger(data.homeScore) ? data.homeScore : 0;
-        state.awayScore = Number.isInteger(data.awayScore) ? data.awayScore : 0;
+      state.homeScore = Number.isInteger(data.homeScore) ? data.homeScore : 0;
+      state.awayScore = Number.isInteger(data.awayScore) ? data.awayScore : 0;
+      renderScores();
 
-        const dispHome = document.getElementById('disp-home');
-        const dispAway = document.getElementById('disp-away');
-        if (dispHome) dispHome.textContent = state.homeScore;
-        if (dispAway) dispAway.textContent = state.awayScore;
-
-        const awayInput = document.getElementById('away-input');
-        const dispAwayTitle = document.getElementById('disp-away-title');
-        const setsSummaryInput = document.getElementById('sets-summary-input');
-
-        const currentAwayName = data.awayName ? data.awayName.toUpperCase() : "ADVERSAIRE";
-        if (awayInput) awayInput.value = currentAwayName;
-        if (dispAwayTitle) dispAwayTitle.textContent = currentAwayName;
-        if (setsSummaryInput) setsSummaryInput.value = data.setsSummary || "0 - 0";
-        
-        updateSetDisplay();
-      } else {
-        resetToEmptyState();
-      }
+      const awayName = data.awayName ? String(data.awayName).toUpperCase() : DEFAULT_AWAY;
+      $("away-input").value = awayName;
+      $("disp-away-title").textContent = awayName;
+      $("sets-summary-input").value = data.setsSummary || "0 - 0";
+      updateSetDisplay();
     } catch (e) {
       console.warn("Erreur lors de la récupération du score :", e);
+      showStatus("Impossible de charger le score actuel", "warning");
     }
-  }
-
-  function showStatus(message, type = 'success') {
-    const msgEl = document.getElementById('status-msg');
-    if (!msgEl) return;
-    
-    msgEl.textContent = message;
-    msgEl.className = 'status-msg status-' + type;
-    msgEl.style.display = 'block';
-
-    setTimeout(() => {
-      msgEl.style.display = 'none';
-    }, 3500);
   }
 
   function changeScore(team, delta) {
-    const matchEl = document.getElementById('match-select');
-    if (!matchEl || !matchEl.value) {
-      showStatus("⚠️ Choisissez d'abord une équipe dans la liste.", 'warning');
+    if (!$("match-select").value) {
+      showStatus("⚠️ Choisissez d'abord une équipe dans la liste.", "warning");
       return;
     }
 
-    if (team === 'home') state.homeScore = Math.max(0, state.homeScore + delta);
-    if (team === 'away') state.awayScore = Math.max(0, state.awayScore + delta);
-    
-    const dispHome = document.getElementById('disp-home');
-    const dispAway = document.getElementById('disp-away');
-    if (dispHome) dispHome.textContent = state.homeScore;
-    if (dispAway) dispAway.textContent = state.awayScore;
-    
-    sendScore();
+    if (team === "home") state.homeScore = Math.max(0, state.homeScore + delta);
+    if (team === "away") state.awayScore = Math.max(0, state.awayScore + delta);
+    renderScores();
+
+    // Regroupe les clics rapides en un seul envoi
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(sendScore, 350);
   }
 
   async function sendScore() {
-    const pinEl = document.getElementById('admin-pin');
-    const matchEl = document.getElementById('match-select');
-    const awayNameEl = document.getElementById('away-input');
-    const setsSummaryEl = document.getElementById('sets-summary-input');
+    clearTimeout(sendTimer);
 
-    if (!matchEl || !matchEl.value) {
-      showStatus("⚠️ Choisissez d'abord une équipe dans la liste.", 'warning');
+    const matchKey = $("match-select").value;
+    const pin = $("admin-pin").value.trim();
+
+    if (!matchKey) {
+      showStatus("⚠️ Choisissez d'abord une équipe dans la liste.", "warning");
+      return;
+    }
+    if (!pin) {
+      showStatus("Saisissez le code PIN d'accès", "error");
       return;
     }
 
-    if (!pinEl || !pinEl.value.trim()) {
-      showStatus("Saisissez le code PIN d'accès", 'error');
-      return;
-    }
-
-    const setsSummary = (setsSummaryEl && setsSummaryEl.value.trim()) ? setsSummaryEl.value.trim() : "0 - 0";
-    const calculatedSet = calculateCurrentSet(setsSummary);
-    const awayNameValue = (awayNameEl && awayNameEl.value.trim()) ? awayNameEl.value.trim().toUpperCase() : "ADVERSAIRE";
-
+    const setsSummary = $("sets-summary-input").value.trim() || "0 - 0";
     const payload = {
-      pin: pinEl.value.trim(),
-      matchKey: matchEl.value,
+      pin: pin,
+      matchKey: matchKey,
       homeScore: state.homeScore,
       awayScore: state.awayScore,
-      awayName: awayNameValue,
-      currentSet: calculatedSet,
+      awayName: ($("away-input").value.trim() || DEFAULT_AWAY).toUpperCase(),
+      currentSet: calculateCurrentSet(setsSummary),
       setsSummary: setsSummary
     };
 
     try {
       const res = await fetch(`${WORKER_URL}/score`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
 
-      const data = await res.json();
+      let data = {};
+      try { data = await res.json(); } catch (_) {}
 
       if (!res.ok) {
-        showStatus(data.error || "Erreur lors de l'enregistrement", 'error');
+        showStatus(data.error || "Erreur lors de l'enregistrement", "error");
       } else {
-        showStatus("Score enregistré avec succès !", 'success');
+        showStatus("Score enregistré avec succès !", "success");
       }
     } catch (e) {
-      showStatus("Erreur réseau vers le serveur Worker", 'error');
+      showStatus("Erreur réseau vers le serveur Worker", "error");
     }
   }
 
   async function resetMatchData() {
-    const matchEl = document.getElementById('match-select');
-    if (!matchEl || !matchEl.value) {
-      showStatus("⚠️ Choisissez d'abord une équipe à réinitialiser.", 'warning');
+    if (!$("match-select").value) {
+      showStatus("⚠️ Choisissez d'abord une équipe à réinitialiser.", "warning");
       return;
     }
-
-    if (!confirm("Voulez-vous vraiment remettre à zéro le match de cette équipe ?")) {
-      return;
-    }
+    if (!confirm("Voulez-vous vraiment remettre à zéro le match de cette équipe ?")) return;
 
     resetToEmptyState();
     await sendScore();
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    const matchSelect = document.getElementById('match-select');
-    const awayInput = document.getElementById('away-input');
-    const setsSummaryInput = document.getElementById('sets-summary-input');
-
-    if (matchSelect) matchSelect.addEventListener('change', loadTeamData);
-    if (setsSummaryInput) setsSummaryInput.addEventListener('input', updateSetDisplay);
-
-    if (awayInput) {
-      awayInput.addEventListener('input', (e) => {
-        const titleEl = document.getElementById('disp-away-title');
-        if (titleEl) {
-          titleEl.textContent = e.target.value.trim().toUpperCase() || "ADVERSAIRE";
-        }
-      });
-    }
-
+    $("match-select").addEventListener("change", loadTeamData);
+    $("sets-summary-input").addEventListener("input", updateSetDisplay);
+    $("away-input").addEventListener("input", (e) => {
+      $("disp-away-title").textContent = e.target.value.trim().toUpperCase() || DEFAULT_AWAY;
+    });
     resetToEmptyState();
   });
 </script>

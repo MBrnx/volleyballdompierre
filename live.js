@@ -16,14 +16,21 @@ const CHANNELS = [
 // Pour la production (désactiver les vidéos de test) :
 const FALLBACK_TEST_LIVES = [];
 
-/*
-// Flux de secours (Lives de test 24/24)
-const FALLBACK_TEST_LIVES = [
-    { videoId: "a47ckXKZjxI", channelId: "UC5s-uZuZifwvuuVujHY6ePQ" }, // Sénior A
-    { videoId: "NiRIbKwAejk", channelId: "UCfSWqmK7M_fRx67tOPLq7XQ" }  // Sénior Féminines A
-];*/
-
 const WORKER_URL = "https://ytb-vbd.wild-rice-d0a1.workers.dev";
+
+function escHtml(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function resetOverlay() {
+    const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    set("score-home", "0");
+    set("score-away", "0");
+    set("away-name", "Adversaire");
+    set("set-info", "Set 1");
+    set("sets-score", "(0 - 0)");
+}
 
 // Variables globales (AUCUNE ÉQUIPE SÉLECTIONNÉE PAR DÉFAUT)
 let currentVideoId = null;
@@ -31,7 +38,7 @@ let currentMatchKey = null;
 
 // 2. UTILITAIRES
 function embedUrl(videoId) {
-    return `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=0&rel=0&enablejsapi=1&fs=0`;
+    return `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&rel=0&enablejsapi=1&fs=0`;
 }
 
 // 3. GÉNÉRATION DE LA GRILLE DES CHAÎNES
@@ -85,6 +92,8 @@ function loadMain(videoId, teamName, channelId) {
         card.classList.toggle("active", card.dataset.videoId === videoId);
     });
 
+    resetOverlay();
+
     // Interrogation immédiate du Worker si une clé est valide
     if (currentMatchKey) {
         fetchLiveScore();
@@ -103,17 +112,17 @@ function buildThumbs(lives) {
         card.className = "thumb-card" + (live.videoId === currentVideoId ? " active" : "");
         card.dataset.videoId = live.videoId;
 
-        const defaultThumb = `https://img.youtube.com/vi/${live.videoId}/hqdefault.jpg`;
+        const defaultThumb = `https://img.youtube.com/vi/${encodeURIComponent(live.videoId)}/hqdefault.jpg`;
         const svgFallback = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='90' viewBox='0 0 120 90'><rect width='100%' height='100%' fill='%23222'/><text x='50%' y='50%' fill='%23fff' font-size='12' text-anchor='middle' dy='.3em'>LIVE VBD</text></svg>";
 
         card.innerHTML = `
             <div class="thumb-img-wrap">
-                <img src="${defaultThumb}" onerror="this.onerror=null; this.src='${svgFallback}';" alt="Live ${live.teamName}" loading="lazy">
+                <img src="${defaultThumb}" onerror="this.onerror=null; this.src='${svgFallback}';" alt="Live ${escHtml(live.teamName)}" loading="lazy">
                 <div class="thumb-play-icon">▶</div>
                 <div class="thumb-en-cours">EN COURS</div>
             </div>
             <div class="thumb-label" style="padding: 6px; font-size: 0.85rem; text-align: center;">
-                <span>${live.teamName}</span>
+                <span>${escHtml(live.teamName)}</span>
             </div>
         `;
 
@@ -196,7 +205,11 @@ async function fetchLiveScore() {
         if (!response.ok) return;
 
         const data = await response.json();
-        updateOverlay(data);
+        if (!data || typeof data !== "object" || Object.keys(data).length === 0) {
+            resetOverlay();
+        } else {
+            updateOverlay(data);
+        }
     } catch (error) {
         // Silencieux pour préserver la vidéo
     }
@@ -288,9 +301,17 @@ async function initLiveModule() {
         if (thumbsContainer) thumbsContainer.style.display = "flex";
     }
 
-    // Boucle automatique de rafraîchissement
-    setInterval(fetchLiveScore, 3000);
-}
+    // Rafraîchissement automatique (en pause si l'onglet est masqué)
+    let pollTimer = null;
+    const startPolling = () => { if (!pollTimer) pollTimer = setInterval(fetchLiveScore, 5000); };
+    const stopPolling  = () => { clearInterval(pollTimer); pollTimer = null; };
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stopPolling();
+        else { fetchLiveScore(); startPolling(); }
+    });
+    startPolling();
+    }
 
 // Démarrage sécurisé
 if (document.readyState === "loading") {

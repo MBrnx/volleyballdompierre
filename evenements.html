@@ -15,7 +15,7 @@
     <link rel="canonical" href="https://volleyballdompierre.fr/evenements.html">
 
     <!-- SEO -->
-    <meta name="keywords" content="volley dompierre, volleyball dompierre, , volley avesnois, club volley dompierre sur helpe, vbc dompierre, volley nord, volley helpe, FRL Volley-Ball Dompierre sur Helpe">
+    <meta name="keywords" content="volley dompierre, volleyball dompierre, volley avesnois, club volley dompierre sur helpe, vbc dompierre, volley nord, volley helpe, FRL Volley-Ball Dompierre sur Helpe">
 
     <!-- OpenGraph -->
     <meta property="og:title" content="Matchs & Événements – FRL Volley-Ball Dompierre sur Helpe">
@@ -77,7 +77,7 @@
 
 <main class="container my-5">
 
-    <h1 class="text-center mb-5">Matchs & Événements du Club</h1>
+    <h1 class="text-center mb-5">Matchs &amp; Événements du Club</h1>
 
     <!-- Boutons de navigation -->
     <div class="text-center mb-4">
@@ -100,47 +100,47 @@
             <div class="filter-grid">
 
                 <label class="filter-chip">
-                    <input type="checkbox" class="filter-equipe" value="Dompierre A" checked>
+                    <input type="checkbox" class="filter-equipe" value="Dompierre A">
                     Dompierre A
                 </label>
 
                 <label class="filter-chip">
-                    <input type="checkbox" class="filter-equipe" value="Dompierre B" checked>
+                    <input type="checkbox" class="filter-equipe" value="Dompierre B">
                     Dompierre B
                 </label>
 
                 <label class="filter-chip">
-                    <input type="checkbox" class="filter-equipe" value="Dompierre C" checked>
+                    <input type="checkbox" class="filter-equipe" value="Dompierre C">
                     Dompierre C
                 </label>
 
                 <label class="filter-chip">
-                    <input type="checkbox" class="filter-equipe" value="Dompierre D" checked>
+                    <input type="checkbox" class="filter-equipe" value="Dompierre D">
                     Dompierre D
                 </label>
 
                 <label class="filter-chip">
-                    <input type="checkbox" class="filter-equipe" value="Dompierre A Féminine" checked>
+                    <input type="checkbox" class="filter-equipe" value="Dompierre A Féminine">
                     Dompierre A Féminine
                 </label>
 
                 <label class="filter-chip">
-                    <input type="checkbox" class="filter-equipe" value="Dompierre B Féminine" checked>
+                    <input type="checkbox" class="filter-equipe" value="Dompierre B Féminine">
                     Dompierre B Féminine
                 </label>
 
                 <label class="filter-chip">
-                    <input type="checkbox" class="filter-equipe" value="Cadets-Juniors" checked>
+                    <input type="checkbox" class="filter-equipe" value="Cadets-Juniors">
                     Cadets-Juniors
                 </label>
 
                 <label class="filter-chip">
-                    <input type="checkbox" class="filter-equipe" value="Benjamins-Minimes" checked>
+                    <input type="checkbox" class="filter-equipe" value="Benjamins-Minimes">
                     Benjamins-Minimes
                 </label>
 
                 <label class="filter-chip">
-                    <input type="checkbox" class="filter-equipe" value="Cadettes-Juniors" checked>
+                    <input type="checkbox" class="filter-equipe" value="Cadettes-Juniors">
                     Cadettes-Juniors
                 </label>
 
@@ -171,7 +171,7 @@
         </div>
 
         <div class="filter-footer">
-            <button id="reset-filtres" class="btn btn-secondary btn-sm">Réinitialiser</button>
+            <button type="button" id="reset-filtres" class="btn btn-secondary btn-sm">Réinitialiser</button>
         </div>
 
     </form>
@@ -192,14 +192,6 @@
         </div>
         <div class="list-group"></div>
     </section>
-
-    <!-- Vue calendrier (desktop) -->
-    <div id="calendrier-avenir" class="calendar-view d-none d-md-block"></div>
-
-    <!-- Vue liste (mobile) -->
-    <div id="liste-avenir" class="list-view d-block d-md-none">
-        <div class="list-group"></div>
-    </div>
 
     <!-- Résultats -->
     <section id="resultats" class="section-content" style="display:none;" aria-labelledby="titre-resultats">
@@ -222,9 +214,9 @@
         <div id="classement-tabs" class="text-center mb-3">
             <button class="btn btn-outline-success m-2" data-classement="Classement_Excellence">Excellence Masculine</button>
             <button class="btn btn-outline-success m-2" data-classement="Classement_Excellence_F">Excellence Féminine</button>
-            <button class="btn btn-outline-success m-2" data-classement="Classement_Prom_Excellence">Promotion Exellence Masculine</button>
-            <button class="btn btn-outline-success m-2" data-classement="Classement_Honneur">Honneur Masculine</button>
-            <button class="btn btn-outline-success m-2" data-classement="Classement_Honneur_F">Honneur Féminine</button>
+            <button class="btn btn-outline-success m-2" data-classement="Classement_Prom_Excellence">Promotion Excellence Masculine</button>
+            <button class="btn btn-outline-success m-2" data-classement="Classement_Honneur">Honneur Masculin</button>
+            <button class="btn btn-outline-success m-2" data-classement="Classement_Honneur_F">Honneur Féminin</button>
             <button class="btn btn-outline-success m-2" data-classement="Classement_Avesnois">Avesnois</button>
         </div>
 
@@ -247,7 +239,7 @@
     <div id="footer-placeholder"></div>
 </footer>
 
-<button id="back-to-top" title="Retour en haut">
+<button id="back-to-top" title="Retour en haut" aria-label="Retour en haut de la page">
     <svg class="progress-ring" width="60" height="60">
         <circle class="progress-ring__background" cx="30" cy="30" r="26" />
         <circle class="progress-ring__circle" cx="30" cy="30" r="26" />

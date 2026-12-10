@@ -692,7 +692,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (resetFiltres) {
         resetFiltres.addEventListener("click", (e) => {
             e.preventDefault();
-            document.querySelectorAll(".filter-equipe").forEach(cb => { cb.checked = true; });
+            document.querySelectorAll(".filter-equipe").forEach(cb => { cb.checked = false; });
             const lieuTous = document.querySelector('input[name="filter-lieu"][value="tous"]');
             if (lieuTous) lieuTous.checked = true;
             loadMatchsAvenir();
@@ -705,7 +705,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!img.src || img.src.trim() === "") return;
         img.style.cursor = "pointer";
         img.setAttribute("data-bs-toggle", "modal");
-        img.setAttribute("data-bs-target", "#imageModal");
+        img.setAttribute("data-bs-target", "#imageModal"); 
         img.addEventListener("click", () => {
             const modalImg = document.getElementById("modalImage");
             if (modalImg) modalImg.src = img.src;
