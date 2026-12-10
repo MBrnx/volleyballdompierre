@@ -6,15 +6,22 @@ export type Row = Record<string, string>;
 export function getSheet(name: string): Promise<Row[]> {
   if (!memo.has(name)) {
     memo.set(name, (async () => {
-      try {
-        const r = await fetch(`https://opensheet.elk.sh/${SHEET_ID}/${name}`);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const d = await r.json();
-        return Array.isArray(d) ? d : [];
-      } catch (e) {
-        console.warn(`[sheets] ${name} indisponible :`, (e as Error).message);
-        return [];
+      for (let i = 0; i < 3; i++) {
+        try {
+          const r = await fetch(`https://opensheet.elk.sh/${SHEET_ID}/${name}`);
+          if (r.status >= 400 && r.status < 500 && r.status !== 429) { console.warn(`[sheets] ${name} introuvable (HTTP ${r.status})`); return []; }
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const d = await r.json();
+          return Array.isArray(d) ? d : [];
+        } catch (e) {
+          if (i < 2) { await new Promise(res => setTimeout(res, 2000)); continue; }
+          // Sur GitHub Actions (CI) : on fait échouer le build => le site en ligne reste l'ancienne version, intacte
+          if (process.env.CI) throw new Error(`[sheets] ${name} indisponible : ${(e as Error).message}`);
+          console.warn(`[sheets] ${name} indisponible :`, (e as Error).message);
+          return [];
+        }
       }
+      return [];
     })());
   }
   return memo.get(name)!;

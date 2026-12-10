@@ -1,3 +1,5 @@
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js"); // notifications (OneSignal)
+
 // Service worker : pages en « réseau d'abord » (repli hors-ligne), fichiers statiques en cache.
 // Les appels à d'autres domaines (Worker du score, Google Sheets, YouTube) ne sont JAMAIS mis en cache.
 const CACHE = "vbd-v1";

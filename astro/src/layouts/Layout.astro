@@ -3,6 +3,7 @@ import "@fontsource-variable/inter";
 import "../styles/global.css";
 import Navbar from "../components/Navbar.astro";
 import Footer from "../components/Footer.astro";
+import NotifButton from "../components/NotifButton.astro";
 
 interface Props { title: string; description?: string; image?: string; raw?: boolean }
 const { title, description = "Club de volley-ball de Dompierre-sur-Helpe : équipes, matchs, résultats, live et horaires.", image = "/images/LogoDompierre.png", raw = false } = Astro.props;
@@ -55,6 +56,7 @@ const ld = {
     <Navbar />
     <slot />
     <Footer />
+    <NotifButton />
 
     <div id="consent" class="fixed inset-x-0 bottom-0 z-[60] hidden border-t bg-white p-4 shadow-2xl">
       <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 text-sm">

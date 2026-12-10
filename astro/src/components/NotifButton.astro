@@ -1,0 +1,59 @@
+---
+// Étiquettes OneSignal : une par équipe (le Worker envoie la notification aux abonnés de l'équipe concernée)
+const TEAMS = [["t_senior_a", "Sénior A"], ["t_senior_b", "Sénior B"], ["t_senior_c", "Sénior C"], ["t_senior_d", "Sénior D"], ["t_femmes_a", "Sénior Féminines A"], ["t_femmes_b", "Sénior Féminines B"], ["t_cadets", "Cadets-Juniors"], ["t_cadettes", "Cadettes-Juniors"], ["t_benjamins", "Benjamins-Minimes"]];
+---
+<button id="notif-btn" aria-label="Notifications de résultats" class="fixed bottom-4 left-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-club text-xl text-white shadow-lg transition hover:scale-110">🔔</button>
+<dialog id="notif-dlg" class="m-auto w-[min(92vw,26rem)] rounded-2xl bg-white p-6 text-slate-800 shadow-2xl backdrop:bg-black/60">
+  <h2 class="text-xl font-bold">🔔 Résultats par notification</h2>
+  <p class="mt-1 text-sm text-slate-500">Choisissez les équipes que vous suivez : vous recevrez le score à la fin de chaque match.</p>
+  <div class="mt-4 grid gap-2">
+    {TEAMS.map(([tag, label]) => <label class="flex cursor-pointer items-center gap-3 rounded-xl bg-slate-100 px-3 py-2"><input type="checkbox" value={tag} class="notif-team h-4 w-4 accent-[#198754]" />{label}</label>)}
+  </div>
+  <p class="mt-3 text-xs text-slate-500">Sur iPhone, installez d'abord le site sur l'écran d'accueil (bouton « Installer »). Les notifications sont gérées par OneSignal ; vous pouvez vous désabonner ici à tout moment.</p>
+  <p id="notif-status" class="mt-2 min-h-5 text-sm font-semibold text-club"></p>
+  <div class="mt-3 flex justify-end gap-2">
+    <button id="notif-close" class="rounded-full border px-4 py-2">Fermer</button>
+    <button id="notif-save" class="rounded-full bg-club px-4 py-2 font-semibold text-white">Enregistrer</button>
+  </div>
+</dialog>
+<script>
+  const APP_ID = "098276c7-d9d4-4fca-87b5-a48179c4459f";
+  const w = window as any;
+  let ready: Promise<any> | null = null;
+
+  // Le SDK n'est chargé qu'au clic (rien n'est envoyé à OneSignal avant)
+  const os = () => (ready ??= new Promise(res => {
+    w.OneSignalDeferred = w.OneSignalDeferred || [];
+    w.OneSignalDeferred.push(async (O: any) => { await O.init({ appId: APP_ID, serviceWorkerPath: "sw.js", notifyButton: { enable: false } }); res(O); });
+    const s = document.createElement("script");
+    s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"; s.defer = true; document.head.append(s);
+  }));
+
+  const dlg = document.getElementById("notif-dlg") as HTMLDialogElement, st = document.getElementById("notif-status")!;
+  const boxes = [...document.querySelectorAll<HTMLInputElement>(".notif-team")];
+
+  document.getElementById("notif-btn")!.addEventListener("click", async () => {
+    dlg.showModal(); st.textContent = "Chargement…";
+    try {
+      const O = await os();
+      const tags = (await O.User.getTags?.()) || {};
+      boxes.forEach(b => (b.checked = tags[b.value] === "1"));
+      st.textContent = "";
+    } catch { st.textContent = "Notifications indisponibles sur ce navigateur."; }
+  });
+  document.getElementById("notif-close")!.addEventListener("click", () => dlg.close());
+
+  document.getElementById("notif-save")!.addEventListener("click", async () => {
+    try {
+      const O = await os();
+      const on = boxes.filter(b => b.checked).map(b => b.value), off = boxes.filter(b => !b.checked).map(b => b.value);
+      if (on.length) {
+        await O.Notifications.requestPermission();
+        if (!O.Notifications.permission) { st.textContent = "Notifications refusées par le navigateur."; return; }
+      }
+      await O.User.addTags(Object.fromEntries(on.map(t => [t, "1"])));
+      if (off.length) await O.User.removeTags(off);
+      st.textContent = on.length ? "✅ Enregistré !" : "Vous êtes désabonné.";
+    } catch { st.textContent = "Une erreur est survenue, réessayez."; }
+  });
+</script>
