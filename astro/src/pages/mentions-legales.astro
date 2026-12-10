@@ -1,0 +1,24 @@
+---
+import Layout from "../layouts/Layout.astro";
+const S: [string, string][] = [
+  ["1. Présentation du site", `Le présent site est édité par le <strong>FRL Volley-Ball Dompierre sur Helpe, section sportive de l'association Foyer Rural De Jeunes Et D'Éducation Populaire Laïque Avec Associations Sportives</strong>, association loi 1901.<br><br>
+   <strong>Adresse (siège social) :</strong> 6 Chemin La Queue Pierrot Ravaux, 59440 Dompierre-sur-Helpe<br><strong>Salle d'entraînement :</strong> Salle François Rivart, Rue d'en Haut, 59440 Dompierre-sur-Helpe<br>
+   <strong>RNA :</strong> W591000959 · <strong>SIREN :</strong> 751 255 894 · <strong>SIRET (siège) :</strong> 751 255 894 00022<br><strong>Catégorie juridique :</strong> Association déclarée · <strong>Active depuis le :</strong> 19/01/1966<br>
+   <strong>Email :</strong> contact@volleyballdompierre.fr<br><strong>Responsable de la publication :</strong> M. Philippe Henry`],
+  ["2. Hébergement", `<strong>GitHub, Inc.</strong>, 88 Colin P Kelly Jr St, San Francisco, CA 94107, États-Unis — https://pages.github.com/`],
+  ["3. Propriété intellectuelle", `L'ensemble des contenus du site (textes, images, logos, photos) sont la propriété du FRL Volley-Ball Dompierre sur Helpe ou de leurs auteurs. Toute reproduction ou utilisation, même partielle, est interdite sans autorisation préalable.`],
+  ["4. Données personnelles", `Ce site ne collecte aucune donnée personnelle à des fins commerciales. Les seules données transmises sont celles envoyées volontairement via les moyens de contact du club ; elles ne servent qu'à répondre aux demandes.<br><br>
+   Conformément au RGPD, vous pouvez demander l'accès, la rectification ou la suppression de vos données (y compris les noms et photos publiés sur le site) à contact@volleyballdompierre.fr.<br><br>
+   Mesure d'audience : <strong>Umami Analytics</strong> (aucun cookie, aucune donnée identifiable) et <strong>Google Analytics</strong>, chargé uniquement si vous acceptez les cookies via le bandeau. L'hébergeur peut enregistrer des journaux techniques pour la sécurité du site ; le club ne les exploite pas.`],
+  ["5. Cookies", `Aucun cookie de publicité ou de profilage. Un cookie technique mémorise votre choix sur le bandeau de consentement (6 mois). Google Analytics n'est chargé qu'en cas d'acceptation explicite. Certains services intégrés (Google Maps, Facebook, YouTube) peuvent déposer leurs propres cookies. Vous pouvez retirer votre consentement à tout moment via « Gérer mes cookies » en bas de page.`],
+  ["6. Services tiers", `YouTube (matchs en direct), Google Maps (plan de la salle), Google Sheets via opensheet.elk.sh (résultats, calendriers, classements, actualités), Cloudflare Workers (score en direct). Votre adresse IP peut être transmise à ces services lors de la consultation des pages concernées.`],
+  ["7. Liens externes", `Le site peut contenir des liens vers des sites tiers dont le club n'est pas responsable du contenu.`],
+  ["8. Responsabilité", `Le club s'efforce de fournir des informations exactes et à jour mais ne peut garantir l'absence d'erreurs. Le site peut être modifié à tout moment.`],
+];
+---
+<Layout title="Mentions légales" description="Mentions légales du site officiel du FRL Volley-Ball Dompierre sur Helpe.">
+  <main class="mx-auto max-w-3xl px-4 py-12">
+    <h1 class="text-4xl font-extrabold tracking-tight">Mentions légales</h1>
+    {S.map(([t, h]) => <section class="mt-8"><h2 class="text-xl font-bold text-club">{t}</h2><p class="mt-2 leading-relaxed text-slate-600" set:html={h} /></section>)}
+  </main>
+</Layout>

@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  --color-club: #198754;
+  --color-club-dark: #0b3d2a;
+  --color-club-light: #e9f5ef;
+  --color-gold: #fbbf24;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { @apply bg-slate-50 text-slate-800 antialiased; }

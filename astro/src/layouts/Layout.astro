@@ -1,0 +1,77 @@
+---
+import "@fontsource-variable/inter";
+import "../styles/global.css";
+import Navbar from "../components/Navbar.astro";
+import Footer from "../components/Footer.astro";
+
+interface Props { title: string; description?: string; image?: string; raw?: boolean }
+const { title, description = "Club de volley-ball de Dompierre-sur-Helpe : équipes, matchs, résultats, live et horaires.", image = "/images/LogoDompierre.png", raw = false } = Astro.props;
+const fullTitle = raw ? title : `${title} – FRL Volley-Ball Dompierre sur Helpe`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ld = {
+  "@context": "https://schema.org", "@type": "SportsClub",
+  name: "FRL Volley-Ball Dompierre sur Helpe", url: "https://volleyballdompierre.fr",
+  email: "contact@volleyballdompierre.fr", logo: "https://volleyballdompierre.fr/images/LogoDompierre.png",
+  sport: "Volleyball",
+  address: { "@type": "PostalAddress", streetAddress: "Salle François Rivart, Rue d'en Haut", addressLocality: "Dompierre-sur-Helpe", postalCode: "59440", addressRegion: "Hauts-de-France", addressCountry: "FR" },
+  geo: { "@type": "GeoCoordinates", latitude: 50.1425, longitude: 3.86059 },
+  sameAs: ["https://www.facebook.com/vbdompierre", "https://www.instagram.com/frlvolleyball/", "https://www.youtube.com/@VolleyBallDompierresurHelpe", "https://linktr.ee/frlvolleyballdompierresurhelpe"],
+};
+---
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(image, Astro.site).href} />
+    <meta property="og:site_name" content="FRL Volley-Ball Dompierre sur Helpe" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="google-site-verification" content="5ImnB3kuCoSG5LMc7_PqISz09_D3XsYKzDRHv4BIJjQ" />
+    <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="2e96f38a-bb0a-408f-bbbc-8419c2601b52"></script>
+  </head>
+  <body class="min-h-screen">
+    <Navbar />
+    <slot />
+    <Footer />
+
+    <div id="consent" class="fixed inset-x-0 bottom-0 z-[60] hidden border-t bg-white p-4 shadow-2xl">
+      <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 text-sm">
+        <p class="flex-1">🍪 Ce site utilise Google Analytics pour mesurer l'audience (données pseudonymisées, usage statistique uniquement). <a href="/mentions-legales.html" class="text-club underline">En savoir plus</a></p>
+        <div class="flex gap-2">
+          <button onclick="setConsent('accepted')" class="rounded-full bg-club px-4 py-2 font-semibold text-white hover:bg-club-dark">Accepter</button>
+          <button onclick="setConsent('refused')" class="rounded-full border px-4 py-2 hover:bg-slate-100">Refuser</button>
+        </div>
+      </div>
+    </div>
+
+    <script is:inline>
+      const GA = "G-7SFZM9TDFM";
+      function loadGA() {
+        if (window.__ga) return; window.__ga = true;
+        const s = document.createElement("script"); s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA; document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { dataLayer.push(arguments); };
+        gtag("js", new Date()); gtag("config", GA);
+      }
+      const consent = document.cookie.split("; ").find(r => r.startsWith("cookie_consent="))?.split("=")[1];
+      if (consent === "accepted") loadGA();
+      else if (!consent) document.getElementById("consent").classList.remove("hidden");
+      function setConsent(v) {
+        document.cookie = `cookie_consent=${v};max-age=${180 * 86400};path=/;SameSite=Lax`;
+        document.getElementById("consent").classList.add("hidden");
+        if (v === "accepted") loadGA();
+      }
+      function resetConsent() { document.cookie = "cookie_consent=;max-age=0;path=/"; location.reload(); }
+    </script>
+  </body>
+</html>

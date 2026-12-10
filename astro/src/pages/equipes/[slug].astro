@@ -1,0 +1,48 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { SENIORS } from "../../data/teams";
+import { getSheet, teamStats } from "../../lib/sheets";
+
+export function getStaticPaths() {
+  return SENIORS.map(t => ({ params: { slug: t.slug }, props: { t } }));
+}
+const { t } = Astro.props;
+const [joueurs, resultats] = await Promise.all([getSheet("joueurs"), getSheet("resultats")]);
+const players = joueurs.filter(p => (p.equipe || "").trim() === t.team);
+const s = teamStats(resultats, t.team);
+const coach = players[0]?.coach || "Non renseigné";
+const kpis = [["Matchs joués", s.played], ["Victoires", s.wins], ["Défaites", s.losses], ["% de victoire", `${s.rate}%`]];
+---
+<Layout title={`${t.title} (${t.tag})`} description={`${t.title} du FRL Volley-Ball Dompierre sur Helpe : effectif, coach et statistiques.`} image={`/images/${t.img}`}>
+  <main class="mx-auto max-w-5xl px-4 py-12">
+    <a href="/equipe.html" class="text-sm font-semibold text-club hover:underline">← Toutes les équipes</a>
+    <h1 class="mt-3 text-4xl font-extrabold tracking-tight">{t.title} <span class="text-slate-400">({t.tag})</span></h1>
+
+    <div class="mt-8 grid gap-8 md:grid-cols-2">
+      <img src={`/images/${t.img}`} alt={`Photo de l'équipe ${t.title}`} class="w-full rounded-2xl object-cover shadow-lg" />
+      <div>
+        <p class="text-slate-500">Entraînement : <strong class="text-slate-800">{t.horaires}</strong></p>
+        <p class="mt-1 text-slate-500">Coach : <strong class="text-slate-800">{coach}</strong></p>
+        <div class="mt-6 grid grid-cols-2 gap-3">
+          {kpis.map(([l, v]) => (
+            <div class="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-slate-100">
+              <p class="text-3xl font-extrabold text-club">{v}</p><p class="text-xs uppercase tracking-wider text-slate-500">{l}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <h2 class="mt-12 text-2xl font-bold text-club">{t.players}</h2>
+    {players.length === 0
+      ? <p class="mt-4 text-slate-500">Aucun joueur répertorié.</p>
+      : <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+          {players.map(p => (
+            <li class="flex items-center gap-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+              <span class="flex h-10 w-10 items-center justify-center rounded-full bg-club text-sm font-bold text-white">{p.numero || "–"}</span>
+              <span><strong>{p.nom}</strong> <span class="text-sm text-slate-500">({p.poste || "N/C"})</span></span>
+            </li>
+          ))}
+        </ul>}
+  </main>
+</Layout>

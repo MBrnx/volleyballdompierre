@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://volleyballdompierre.fr/sitemap-index.xml

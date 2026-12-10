@@ -1,0 +1,54 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getSheet, parseDate } from "../lib/sheets";
+import { linkify, parseImages } from "../lib/text";
+
+const actus = (await getSheet("actualites")).sort((a, b) => +(parseDate(b.date) ?? 0) - +(parseDate(a.date) ?? 0));
+const PAGE = 5;
+---
+<Layout title="Actualités" description="Toutes les actualités du club de volley de Dompierre-sur-Helpe : matchs, résultats, photos et annonces.">
+  <main class="mx-auto max-w-3xl px-4 py-12">
+    <h1 class="text-center text-4xl font-extrabold tracking-tight">Actualités du club</h1>
+    <div class="mt-10 space-y-6">
+      {actus.length === 0 && <p class="text-center text-slate-500">Aucune actualité pour le moment.</p>}
+      {actus.map((a, i) => {
+        const imgs = parseImages(a.image);
+        const d = parseDate(a.date);
+        return (
+          <article data-extra={i >= PAGE ? "" : undefined} class:list={["rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100", i >= PAGE && "hidden"]}>
+            <header class="flex items-baseline gap-3">
+              <strong>{a.author}</strong>
+              {d && <time class="text-sm text-slate-500">{d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</time>}
+            </header>
+            {a.content?.trim() && <p class="mt-3 whitespace-pre-line leading-relaxed" set:html={linkify(a.content)} />}
+            {imgs.length > 0 && (
+              <div class:list={["mt-4 grid gap-3", imgs.length === 1 ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-3"]}>
+                {imgs.map(im => <img src={im.url} alt="Illustration de l'actualité" loading="lazy" data-zoom class="max-h-96 w-full cursor-zoom-in rounded-xl object-cover" />)}
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </div>
+    <div class="mt-10 text-center">
+      <button id="more" class:list={["rounded-full border border-club px-6 py-3 font-semibold text-club hover:bg-club hover:text-white", actus.length <= PAGE && "hidden"]}>Afficher plus</button>
+      <p id="info" class="mt-3 text-sm text-slate-500"></p>
+    </div>
+  </main>
+  <dialog id="lb" class="m-auto max-h-[92vh] max-w-[92vw] rounded-2xl bg-transparent p-0 backdrop:bg-black/85"><img id="lb-img" alt="Agrandissement" class="max-h-[92vh] max-w-[92vw] rounded-2xl" /></dialog>
+</Layout>
+<script>
+  const extra = [...document.querySelectorAll<HTMLElement>("[data-extra]")];
+  const btn = document.getElementById("more")!, info = document.getElementById("info")!;
+  const total = document.querySelectorAll("article").length;
+  const update = () => {
+    const left = extra.filter(e => e.classList.contains("hidden")).length;
+    btn.classList.toggle("hidden", left === 0);
+    info.textContent = left === 0 && total ? "Vous avez vu toutes les actualités 🎉" : `${total - left} actualités affichées sur ${total}`;
+  };
+  btn.addEventListener("click", () => { extra.filter(e => e.classList.contains("hidden")).slice(0, 5).forEach(e => e.classList.remove("hidden")); update(); });
+  update();
+  const lb = document.getElementById("lb") as HTMLDialogElement, lbImg = document.getElementById("lb-img") as HTMLImageElement;
+  document.querySelectorAll<HTMLImageElement>("img[data-zoom]").forEach(i => i.addEventListener("click", () => { lbImg.src = i.src; lb.showModal(); }));
+  lb.addEventListener("click", () => lb.close());
+</script>

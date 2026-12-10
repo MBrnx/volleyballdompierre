@@ -1,0 +1,131 @@
+---
+import Layout from "../layouts/Layout.astro";
+const CHANNELS = [
+  { id: "UC5s-uZuZifwvuuVujHY6ePQ", name: "Sénior A", key: "senior-a", url: "https://www.youtube.com/@VolleyBallDompierresurHelpeA" },
+  { id: "UC2ZTwbLwwcxfIThKBoJGc7g", name: "Sénior B", key: "senior-b", url: "https://www.youtube.com/@VolleyBallDompierresurHelpeB" },
+  { id: "UCRk46QoaBZQPx38D1YX5UVA", name: "Sénior C", key: "senior-c", url: "https://www.youtube.com/@VolleyBallDompierresurHelpeC" },
+  { id: "UCYG_J9PXD-oR5vzEMb8SW6g", name: "Sénior D", key: "senior-d", url: "https://www.youtube.com/@VolleyBallDompierresurHelpeD" },
+  { id: "UCfSWqmK7M_fRx67tOPLq7XQ", name: "Sénior Féminines A", key: "femmes-a", url: "https://www.youtube.com/@VolleyBallDompierresurHelpeFeA" },
+  { id: "UCYj7-P4c4AvRp4p0WgSmuhA", name: "Sénior Féminines B", key: "femmes-b", url: "https://www.youtube.com/@VolleyBallDompierresurHelpeFeB" },
+];
+const badge = "text-[clamp(.85rem,2.3cqw,1.9rem)] rounded bg-rose-600 px-[1cqw] py-[.3cqw] text-center font-bold min-w-[3.5cqw]";
+---
+<Layout title="Live Match" description="Regardez les matchs du club de volley de Dompierre-sur-Helpe en direct sur YouTube, avec le score en temps réel.">
+  <section class="bg-gradient-to-br from-club-dark to-club py-14 text-center text-white">
+    <h1 class="text-4xl font-extrabold tracking-tight">🔴 Matchs en direct</h1>
+    <p class="mt-2 text-white/80">Suivez nos équipes en live sur YouTube</p>
+  </section>
+
+  <main class="mx-auto max-w-4xl px-4 py-10">
+    <div id="loading" class="flex justify-center py-20"><div class="h-10 w-10 animate-spin rounded-full border-4 border-club border-t-transparent"></div></div>
+
+    <section id="live" class="hidden">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="flex items-center gap-3 text-xl font-bold"><span class="rounded bg-red-600 px-2 py-0.5 text-xs font-bold tracking-wider text-white">EN DIRECT</span><span id="team">…</span></h2>
+        <span id="count" class="text-sm font-semibold text-club"></span>
+      </div>
+
+      <div id="box" class="@container relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-2xl">
+        <iframe id="player" title="Flux live Volleyball Dompierre" src="about:blank" class="h-full w-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        <div class="pointer-events-none absolute left-[2.5cqw] top-[2.5cqw] flex select-none items-center gap-[1.5cqw] rounded-[1cqw] border border-white/20 bg-slate-900/85 px-[2cqw] py-[1.2cqw] text-white shadow-lg backdrop-blur">
+          <span class="flex items-center gap-[1cqw]"><span class="text-[clamp(.7rem,1.7cqw,1.4rem)] font-semibold uppercase">Dompierre</span><span id="sh" class={badge}>0</span></span>
+          <span class="flex flex-col items-center border-x border-white/20 px-[1.2cqw] leading-tight"><span id="set" class="text-[clamp(.65rem,1.4cqw,1.15rem)] font-bold text-gold">Set 1</span><span id="sets" class="text-[clamp(.6rem,1.2cqw,.95rem)] opacity-85">(0 - 0)</span></span>
+          <span class="flex items-center gap-[1cqw]"><span id="an" class="text-[clamp(.7rem,1.7cqw,1.4rem)] font-semibold uppercase">Adversaire</span><span id="sa" class={badge}>0</span></span>
+        </div>
+        <button id="fs" type="button" aria-label="Plein écran" class="absolute bottom-[2.5cqw] right-[2.5cqw] rounded-lg border border-white/25 bg-slate-900/75 px-3 py-1.5 text-white backdrop-blur transition hover:bg-rose-600">⛶</button>
+      </div>
+      <div id="thumbs" class="mt-4 hidden gap-3 overflow-x-auto pb-2"></div>
+    </section>
+
+    <section id="nolive" class="hidden rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-slate-100">
+      <p class="text-5xl">📺</p>
+      <h2 class="mt-3 text-2xl font-bold">Aucun live en ce moment</h2>
+      <p class="mt-2 text-slate-500">Revenez lors d'un jour de match ou abonnez-vous à nos chaînes pour être notifié.</p>
+      <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {CHANNELS.map(c => <a href={c.url} target="_blank" rel="noopener" class="rounded-xl bg-club-light px-4 py-3 font-semibold text-club transition hover:bg-emerald-100">▶ {c.name}</a>)}
+      </div>
+    </section>
+
+    <div class="mt-12 text-center">
+      <a href="https://www.youtube.com/@VolleyBallDompierresurHelpe" target="_blank" rel="noopener" class="inline-block rounded-full bg-red-600 px-6 py-3 font-bold text-white shadow-lg transition hover:scale-105">▶️ Aller sur la chaîne YouTube</a>
+    </div>
+  </main>
+</Layout>
+
+<script define:vars={{ CHANNELS }}>
+  const WORKER = "https://ytb-vbd.wild-rice-d0a1.workers.dev";
+  const $ = id => document.getElementById(id);
+  let current = null, key = null, timer = null;
+
+  const setText = (id, t) => { $(id).textContent = t; };
+  const reset = () => { setText("sh", "0"); setText("sa", "0"); setText("an", "Adversaire"); setText("set", "Set 1"); setText("sets", "(0 - 0)"); };
+
+  async function score() {
+    if (!key) return;
+    try {
+      const r = await fetch(`${WORKER}/score?match=${key}`);
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d || !Object.keys(d).length) return reset();
+      if (Number.isInteger(d.homeScore)) setText("sh", d.homeScore);
+      if (Number.isInteger(d.awayScore)) setText("sa", d.awayScore);
+      if (d.awayName) setText("an", d.awayName);
+      if (d.currentSet !== undefined) setText("set", `Set ${d.currentSet}`);
+      if (d.setsSummary) setText("sets", `(${d.setsSummary})`);
+    } catch {}
+  }
+
+  function load(live) {
+    current = live.videoId;
+    const ch = CHANNELS.find(c => c.id === live.channelId);
+    key = ch ? ch.key : null;
+    setText("team", ch ? ch.name : live.channelName || "Équipe Dompierre");
+    $("player").src = `https://www.youtube.com/embed/${encodeURIComponent(live.videoId)}?autoplay=1&mute=1&rel=0&fs=0`;
+    reset();
+    document.querySelectorAll("[data-vid]").forEach(c => c.classList.toggle("ring-4", c.dataset.vid === current));
+    score();
+  }
+
+  function thumbs(lives) {
+    const box = $("thumbs"); box.classList.replace("hidden", "flex");
+    lives.forEach(l => {
+      const ch = CHANNELS.find(c => c.id === l.channelId);
+      const card = document.createElement("button");
+      card.dataset.vid = l.videoId;
+      card.className = "w-44 shrink-0 overflow-hidden rounded-xl bg-white text-center shadow ring-red-600 transition hover:-translate-y-0.5";
+      const img = document.createElement("img");
+      img.src = `https://img.youtube.com/vi/${encodeURIComponent(l.videoId)}/hqdefault.jpg`; img.alt = ""; img.loading = "lazy"; img.className = "h-24 w-full object-cover";
+      const span = document.createElement("span");
+      span.className = "block p-2 text-sm font-semibold"; span.textContent = ch ? ch.name : l.channelName || "Live";
+      card.append(img, span);
+      card.addEventListener("click", () => load(l));
+      box.append(card);
+    });
+  }
+
+  async function init() {
+    let lives = [];
+    try { const r = await fetch(WORKER); if (r.ok) lives = (await r.json()).lives || []; } catch {}
+    $("loading").classList.add("hidden");
+    if (!lives.length) return $("nolive").classList.remove("hidden");
+
+    $("live").classList.remove("hidden");
+    setText("count", lives.length === 1 ? "1 équipe en direct" : `${lives.length} équipes en direct simultanément`);
+    load(lives[0]);
+    if (lives.length > 1) thumbs(lives);
+
+    const start = () => { if (!timer) timer = setInterval(score, 5000); };
+    const stop = () => { clearInterval(timer); timer = null; };
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else { score(); start(); } });
+    start();
+
+    // Plein écran (natif, avec repli CSS pour iOS)
+    const box = $("box"), css = () => box.classList.toggle("!fixed") || box.classList.toggle("inset-0") || box.classList.toggle("z-[100]") || box.classList.toggle("!aspect-auto") || box.classList.toggle("!rounded-none");
+    $("fs").addEventListener("click", () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (box.requestFullscreen) box.requestFullscreen().catch(css);
+      else css();
+    });
+  }
+  init();
+</script>

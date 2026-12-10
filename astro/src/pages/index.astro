@@ -1,0 +1,88 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getSheet, parseDate } from "../lib/sheets";
+
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const matchs = (await getSheet("matchs_avenir"))
+  .map(r => ({ ...r, d: parseDate(r.date) }))
+  .filter(r => r.equipe && r.adversaire && r.d && r.d >= today)
+  .sort((a, b) => +a.d! - +b.d!)
+  .slice(0, 3);
+
+const years = new Date().getFullYear() - 1966;
+const stats = [["100+", "Adhérents"], ["6", "Équipes séniors"], [String(years), "Années d'existence"]];
+const photos = [["femmes_senior.webp", "Équipe féminine seniors"], ["hommes_seniorA.webp", "Équipe masculine A"], ["cadets.webp", "Cadets"], ["minimes.webp", "Minimes"]];
+const adhesion = "https://foyer-rural-laique-volley-dompierre.assoconnect.com/collect/description/";
+---
+<Layout raw title="FRL Volley-Ball Dompierre sur Helpe – Club officiel">
+  <!-- HERO -->
+  <section class="relative isolate flex min-h-[92svh] items-center justify-center overflow-hidden">
+    <img src="/images/salle_volley.webp" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover" />
+    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-club-dark/80 via-club-dark/60 to-slate-50"></div>
+    <div class="mx-auto max-w-4xl px-4 py-24 text-center text-white">
+      <p class="mb-4 inline-block rounded-full bg-white/15 px-4 py-1 text-sm font-medium backdrop-blur">🏐 Dompierre-sur-Helpe · Avesnois</p>
+      <h1 class="text-4xl font-extrabold tracking-tight sm:text-6xl">FRL Volley-Ball<br />Dompierre-sur-Helpe</h1>
+      <p class="mx-auto mt-6 max-w-2xl text-lg text-white/90">Venez partager la passion du volley dans une salle accueillante et dynamique !</p>
+      <div class="mt-10 flex flex-wrap justify-center gap-3">
+        <a href="/contact.html" class="rounded-full bg-gold px-6 py-3 font-bold text-club-dark shadow-lg transition hover:scale-105">Nos horaires</a>
+        <a href={adhesion + "730043-p-adhesion-adulte-saison-2026-2027"} target="_blank" rel="noopener" class="rounded-full bg-club px-6 py-3 font-semibold shadow-lg transition hover:scale-105 hover:bg-emerald-600">Adhésion adultes</a>
+        <a href={adhesion + "737751-i-adhesion-jeune-saison-2026-2027"} target="_blank" rel="noopener" class="rounded-full border border-white/60 px-6 py-3 font-semibold backdrop-blur transition hover:bg-white/15">Adhésion jeunes</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="mx-auto max-w-6xl space-y-24 px-4 pb-8">
+    <!-- CHIFFRES -->
+    <section class="-mt-16 grid gap-4 sm:grid-cols-3">
+      {stats.map(([n, l]) => (
+        <div class="rounded-2xl bg-white p-6 text-center shadow-xl shadow-club/10 ring-1 ring-slate-100">
+          <p class="text-4xl font-extrabold text-club">{n}</p>
+          <p class="mt-1 text-sm font-medium uppercase tracking-wider text-slate-500">{l}</p>
+        </div>
+      ))}
+    </section>
+
+    <!-- PROCHAINS MATCHS -->
+    {matchs.length > 0 && (
+      <section>
+        <div class="mb-6 flex items-end justify-between">
+          <h2 class="text-3xl font-extrabold tracking-tight">Prochains matchs</h2>
+          <a href="/evenements.html" class="text-sm font-semibold text-club hover:underline">Tout le calendrier →</a>
+        </div>
+        <div class="grid gap-4 md:grid-cols-3">
+          {matchs.map(m => (
+            <article class="rounded-2xl border-l-4 border-club bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+              <p class="text-sm font-semibold capitalize text-club">{m.d!.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}{m.heure ? ` · ${m.heure}` : ""}</p>
+              <h3 class="mt-2 text-lg font-bold">{m.equipe} <span class="font-normal text-slate-400">vs</span> {m.adversaire}</h3>
+              <p class="mt-1 text-sm text-slate-500">{m.lieu}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- LE CLUB -->
+    <section class="mx-auto max-w-3xl text-center">
+      <h2 class="text-3xl font-extrabold tracking-tight">Le club en quelques mots</h2>
+      <p class="mt-6 text-lg leading-relaxed text-slate-600">
+        Le FRL Volley-Ball Dompierre-sur-Helpe accueille joueurs et joueuses de tous âges, de l'Avesnois à l'Excellence.
+        Situé au cœur de l'Avesnois, le club réunit chaque semaine enfants, adolescents et adultes autour d'un volley
+        convivial, dynamique et ouvert à tous. Entre entraînements, matchs, tournois jeunes et événements locaux, nous
+        faisons vivre la passion du volley dans une ambiance familiale.
+      </p>
+    </section>
+
+    <!-- PHOTOS -->
+    <section>
+      <h2 class="mb-6 text-center text-3xl font-extrabold tracking-tight">Nos équipes</h2>
+      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {photos.map(([src, alt]) => (
+          <a href="/equipe.html" class="group relative aspect-[4/3] overflow-hidden rounded-2xl shadow-md">
+            <img src={`/images/${src}`} alt={alt} loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-110" />
+            <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 text-sm font-semibold text-white">{alt}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </main>
+</Layout>

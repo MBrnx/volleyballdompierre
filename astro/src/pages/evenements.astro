@@ -1,0 +1,126 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getSheet, parseDate } from "../lib/sheets";
+import { linkify, icsHref } from "../lib/text";
+
+const TEAMS = ["Dompierre A", "Dompierre B", "Dompierre C", "Dompierre D", "Dompierre A Féminine", "Dompierre B Féminine", "Cadets-Juniors", "Benjamins-Minimes", "Cadettes-Juniors"];
+const ADULTES = [["Classement_Excellence", "Excellence masculine"], ["Classement_Excellence_F", "Excellence féminine"], ["Classement_Prom_Excellence", "Promotion Excellence masc."], ["Classement_Honneur", "Honneur masculin"], ["Classement_Honneur_F", "Honneur féminin"], ["Classement_Avesnois", "Avesnois"]];
+const JEUNES = [["Classement_Cadets_Juniors", "Cadets-Juniors"], ["Classement_Cadettes_Juniors", "Cadettes-Juniors"], ["Classement_Minimes", "Minimes"], ["Classement_Benjamins", "Benjamins"]];
+
+const prep = (rows: any[], dir: 1 | -1) => rows.filter(r => r.equipe && r.adversaire).map(r => ({ ...r, d: parseDate(r.date) }))
+  .sort((a, b) => ((+(a.d ?? 9e15)) - (+(b.d ?? 9e15))) * dir);
+const group = (rows: any[]) => rows.reduce((g: any[], r) => { const l = g[g.length - 1]; l && l.date === r.date ? l.rows.push(r) : g.push({ date: r.date, rows: [r] }); return g; }, []);
+const home = (r: any) => (r.lieu || "").toLowerCase().includes("dompierre");
+
+const [av, re, ev] = await Promise.all([getSheet("matchs_avenir"), getSheet("resultats"), getSheet("evenements")]);
+const avenir = group(prep(av, 1)), resultats = group(prep(re, -1));
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const evs = ev.map(e => ({ ...e, d: parseDate(e.date) }));
+const upcoming = evs.filter(e => !e.d || e.d >= today).sort((a, b) => +(a.d ?? 9e15) - +(b.d ?? 9e15));
+const past = evs.filter(e => e.d && e.d < today).sort((a, b) => +b.d - +a.d);
+const classements: Record<string, any[]> = {};
+for (const [k] of [...ADULTES, ...JEUNES]) classements[k] = (await getSheet(k)).sort((a, b) => Number(a.Rang) - Number(b.Rang));
+const tabs = [["avenir", "Matchs à venir"], ["resultats", "Résultats"], ["evenements", "Événements"], ["classement", "Classements"]];
+---
+<Layout title="Matchs & Événements" description="Matchs à venir, résultats, événements et classements du club de volley de Dompierre-sur-Helpe.">
+  <main class="mx-auto max-w-4xl px-4 py-12">
+    <h1 class="text-center text-4xl font-extrabold tracking-tight">Matchs & Événements</h1>
+
+    <div class="mt-8 flex flex-wrap justify-center gap-2" role="tablist">
+      {tabs.map(([id, l]) => <button data-tab={id} role="tab" class="tab rounded-full border border-club px-5 py-2 font-semibold text-club transition">{l}</button>)}
+    </div>
+
+    <details id="filters" class="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+      <summary class="cursor-pointer font-semibold">☰ Filtres</summary>
+      <p class="mt-3 text-sm text-slate-500">Aucune équipe cochée = toutes les équipes sont affichées.</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {TEAMS.map(t => <label class="cursor-pointer rounded-full bg-slate-100 px-3 py-1.5 text-sm has-[:checked]:bg-club has-[:checked]:text-white"><input type="checkbox" class="team sr-only" value={t} />{t}</label>)}
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <span class="font-semibold">Lieu :</span>
+        {["tous", "domicile", "extérieur"].map(l => <label class="cursor-pointer rounded-full bg-slate-100 px-3 py-1.5 capitalize has-[:checked]:bg-club has-[:checked]:text-white"><input type="radio" name="lieu" value={l} checked={l === "tous"} class="sr-only" />{l}</label>)}
+        <button id="reset" type="button" class="ml-auto rounded-full border px-3 py-1.5 hover:bg-slate-100">Réinitialiser</button>
+      </div>
+    </details>
+
+    {[["avenir", avenir, "Aucun match à venir"], ["resultats", resultats, "Aucun résultat disponible"]].map(([id, groups, empty]: any) => (
+      <section data-panel={id} class="mt-8 hidden">
+        <p data-empty class:list={["rounded-xl bg-white p-6 text-center text-slate-500", groups.length && "hidden"]}>{empty}</p>
+        {groups.map((g: any) => (
+          <div data-group class="mt-6">
+            <h2 class="mb-3 flex items-center gap-3 text-sm font-bold uppercase tracking-wider text-club"><span>{g.date}</span><span class="h-px flex-1 bg-slate-200"></span></h2>
+            <div class="space-y-3">
+              {g.rows.map((r: any) => (
+                <article class="match rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100" data-eq={r.equipe.trim().toLowerCase()} data-adv={r.adversaire.trim().toLowerCase()} data-lieu={home(r) ? "domicile" : "extérieur"}>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold">{r.equipe} {id === "resultats" ? <span class="mx-1 rounded bg-club px-2 py-0.5 text-white">{r.score}</span> : <span class="font-normal text-slate-400">–</span>} {r.adversaire}</h3>
+                    <span class:list={["rounded-full px-3 py-1 text-xs font-semibold", home(r) ? "bg-club-light text-club" : "bg-amber-100 text-amber-700"]}>{home(r) ? "Domicile" : "Extérieur"}</span>
+                  </div>
+                  {id === "avenir" ? (
+                    <p class="mt-1 text-sm text-slate-500">{r.heure} {r.matchs && <em>— {r.matchs}</em>} · {r.lieu}
+                      {r.d && <a href={icsHref(r, r.d)} download="match.ics" class="ml-2 text-club hover:underline">📅 Ajouter à l'agenda</a>}</p>
+                  ) : r.resume && <p class="mt-1 text-sm text-slate-600">{r.resume}</p>}
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+    ))}
+
+    <section data-panel="evenements" class="mt-8 hidden space-y-3">
+      {upcoming.length + past.length === 0 && <p class="rounded-xl bg-white p-6 text-center text-slate-500">Aucun événement prévu</p>}
+      {[...upcoming, ...(past.length ? [{ sep: true }] : []), ...past].map((e: any) => e.sep
+        ? <h2 class="pt-6 text-center text-sm font-bold uppercase tracking-wider text-slate-400">Événements passés</h2>
+        : <article class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+            <p class="text-xs font-bold uppercase tracking-wider text-club">{e.date}</p>
+            <h3 class="mt-1 font-bold">{e.titre}</h3>
+            <p class="mt-1 whitespace-pre-line text-sm text-slate-600" set:html={linkify(e.description || "")} />
+          </article>)}
+    </section>
+
+    <section data-panel="classement" class="mt-8 hidden">
+      <div class="flex flex-wrap justify-center gap-2">
+        {[...ADULTES, ...JEUNES].map(([k, l], i) => <button data-cl={k} class="cl rounded-full bg-slate-100 px-4 py-1.5 text-sm font-medium">{l}</button>)}
+      </div>
+      {[...ADULTES, ...JEUNES].map(([k], i) => (
+        <div data-clpanel={k} class="mt-6 hidden overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+          {classements[k].length === 0 ? <p class="p-6 text-center text-slate-500">Pas de données pour le moment</p> : (
+            <table class="w-full text-sm"><thead class="bg-club text-white"><tr><th class="p-3 text-left">#</th><th class="p-3 text-left">Équipe</th>{i < ADULTES.length && <><th class="p-3">MJ</th><th class="p-3">MG</th><th class="p-3">MP</th></>}<th class="p-3">Pts</th></tr></thead>
+              <tbody>{classements[k].map(r => (
+                <tr class:list={["border-t", /dompierre/i.test(r.Equipe) && "bg-club-light font-semibold"]}><td class="p-3">{r.Rang}</td><td class="p-3">{r.Equipe}</td>{i < ADULTES.length && <><td class="p-3 text-center">{r.MJ}</td><td class="p-3 text-center">{r.MG}</td><td class="p-3 text-center">{r.MP}</td></>}<td class="p-3 text-center font-bold">{r.Pts}</td></tr>))}</tbody></table>)}
+        </div>
+      ))}
+    </section>
+  </main>
+</Layout>
+<script>
+  const $$ = <T extends HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
+  const filters = document.getElementById("filters")!;
+  function filter() {
+    const sel = $$<HTMLInputElement>("input.team:checked").map(i => i.value.toLowerCase());
+    const lieu = document.querySelector<HTMLInputElement>("input[name=lieu]:checked")?.value ?? "tous";
+    $$(".match").forEach(m => m.classList.toggle("hidden", !((!sel.length || sel.includes(m.dataset.eq!) || sel.includes(m.dataset.adv!)) && (lieu === "tous" || m.dataset.lieu === lieu))));
+    $$("[data-group]").forEach(g => g.classList.toggle("hidden", !g.querySelector(".match:not(.hidden)")));
+    $$("[data-empty]").forEach(e => e.classList.toggle("hidden", !!e.closest("[data-panel]")!.querySelector(".match:not(.hidden)")));
+  }
+  $$("input.team, input[name=lieu]").forEach(i => i.addEventListener("change", filter));
+  document.getElementById("reset")!.addEventListener("click", () => { $$<HTMLInputElement>("input.team").forEach(i => (i.checked = false)); (document.querySelector("input[name=lieu][value=tous]") as HTMLInputElement).checked = true; filter(); });
+
+  function tab(id: string) {
+    $$("[data-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.panel !== id));
+    $$(".tab").forEach(b => { const on = b.dataset.tab === id; b.classList.toggle("bg-club", on); b.classList.toggle("text-white", on); b.classList.toggle("text-club", !on); });
+    filters.classList.toggle("hidden", id !== "avenir" && id !== "resultats");
+    history.replaceState(null, "", "#" + id);
+  }
+  $$(".tab").forEach(b => b.addEventListener("click", () => tab(b.dataset.tab!)));
+  const h = location.hash.slice(1);
+  tab(["avenir", "resultats", "evenements", "classement"].includes(h) ? h : "avenir");
+
+  function classement(k: string) {
+    $$("[data-clpanel]").forEach(p => p.classList.toggle("hidden", p.dataset.clpanel !== k));
+    $$(".cl").forEach(b => { const on = b.dataset.cl === k; b.classList.toggle("bg-club", on); b.classList.toggle("text-white", on); b.classList.toggle("bg-slate-100", !on); });
+  }
+  $$(".cl").forEach(b => b.addEventListener("click", () => classement(b.dataset.cl!)));
+  classement("Classement_Excellence");
+</script>
